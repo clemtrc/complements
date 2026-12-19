@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi compléments</title>
+<meta name="claude:search" content="Une appli pour suivre ses compléments alimentaires : chaque produit est un flacon sur une étagère dont le niveau montre les jours de stock restants. On saisit les boîtes, les doses par jour et les prix ; l'appli décompte le stock chaque jour et calcule combien de boîtes racheter pour tenir jusqu'à la commande suivante. Gestionnaire de stock, planificateur de réapprovisionnement, pilulier.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, calm and precise like a pharmacy shelf
+   IDEA an apothecary shelf of amber bottles, each filled to the days of stock left
+   PICTURE the shelf: one bottle per product, level = days left, a dashed line = next order
+   COLOUR pharmacy green field, amber glass, white page, red for shortages
+   TYPE Archivo 800 display + Inter text
+   LAYOUT title over the shelf band, then products list beside the order panel; stacked on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1513);--ink:light-dark(#16201c,#e8eeeb);--mute:light-dark(#5b6762,#9aa8a2);--line:light-dark(#dfe5e2,#26322d);--panel:light-dark(#f4f7f5,#151e1b);--green:light-dark(#1d4a3e,#16352d);--green2:light-dark(#2b6455,#21493e);--amber:#d9821f;--amber2:#a85a0c;--red:light-dark(#c8321f,#ff6a55);--ok:light-dark(#1f7a57,#5fd3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,46px);font-weight:800;text-wrap:balance}
+h2{font-size:24px;font-weight:700;margin-bottom:12px}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--green);color:#f1f6f3}
+.head{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;margin-bottom:22px}
+.head p{margin:6px 0 0;color:#bcd2c9;max-width:60ch}
+.facts{display:flex;flex-wrap:wrap;gap:10px 28px}
+.fact b{display:block;font:700 26px/1.1 Archivo,sans-serif;white-space:nowrap}
+.fact span{font-size:13px;color:#bcd2c9}
+.shelf{position:relative;display:flex;gap:clamp(8px,2vw,28px);overflow-x:auto;padding:8px 4px 0;border-bottom:14px solid #0f2b23;box-shadow:0 10px 0 -4px #0a1f19}
+.btl{flex:1 0 92px;max-width:150px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.btl svg{width:100%;max-width:110px;height:170px;display:block}
+.btl .n{font-weight:600;font-size:14px;line-height:1.25;margin-top:6px;color:#f1f6f3}
+.btl .d{font-size:13px;line-height:1.3;color:#bcd2c9;margin-bottom:10px;padding:0 2px}
+.btl.warn .d{color:#ffb4a6;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:13px;color:#bcd2c9}
+.legend i{display:inline-block;width:22px;border-top:2px dashed #ffe0a8;vertical-align:middle;margin-right:6px}
+.legend .sw{width:12px;height:12px;border:0;background:var(--amber);border-radius:2px}
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.bar h2{margin:0}
+.note{font-size:13px;color:var(--mute);margin:0 0 12px}
+.sample{background:light-dark(#fff4e3,#2a2010);border:1px solid light-dark(#f0d2a4,#5a4220);padding:10px 14px;border-radius:8px;font-size:14px;margin-bottom:12px}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:var(--bg)}
+.card.warn{border-color:color-mix(in srgb,var(--red) 55%,var(--line))}
+.row1{display:flex;gap:8px;align-items:center}
+.row1 input{flex:1;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-top:8px}
+label{display:block;font-size:13px;color:var(--mute)}
+input,select{font:16px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px 10px;width:100%;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.status{font-size:13px;color:var(--mute);margin-top:8px}
+.status b{color:var(--ink)}
+.status .bad{color:var(--red);font-weight:600}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button.pri{background:var(--amber2);border-color:var(--amber2);color:#fff}
+button.pri:hover{background:#8f4c09}
+button.del{width:44px;padding:0;font-size:20px;color:var(--mute)}
+.order{position:sticky;top:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.odate{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:500;color:var(--mute);border-bottom:1px solid var(--line);padding:6px 4px}
+td{border-bottom:1px solid var(--line);padding:9px 4px;vertical-align:top}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td small{display:block;color:var(--mute);font-size:13px}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 4px}
+.tot b{font:800 32px/1 Archivo,sans-serif;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acts button{flex:1 1 140px}
+.alerts{margin:0 0 14px;padding:0;list-style:none}
+.alerts li{color:var(--red);font-size:14px;font-weight:500;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--red) 9%,transparent);margin-bottom:6px}
+.bk{border:1px solid var(--line);border-radius:10px;padding:4px 14px;margin-top:6px}
+.bk summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.bk p{font-size:14px;color:var(--mute);margin:4px 0 10px}
+.bk .acts{margin:0 0 12px}
+.bk textarea{width:100%;min-height:90px;font:13px ui-monospace,Menlo,monospace;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:10px;display:none;gap:12px;align-items:center;font-size:14px;z-index:5;max-width:calc(100% - 32px)}
+.toast.on{display:flex}
+.toast button{min-height:36px;background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 40%,transparent)}
+#install{display:none}
+.fill{transition:y .6s ease,height .6s ease}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}.order{position:static}}
+@media(max-width:600px){.btl{flex-basis:78px}.btl svg{height:140px}.fact b{font-size:22px}}
+</style>
+</head>
+<body>
+<section class="band top">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>Mes compléments</h1>
+        <p>Le stock baisse tout seul chaque jour selon ta dose. Corrige-le quand tu comptes tes boîtes.</p>
+      </div>
+      <div class="facts" id="facts"></div>
+    </div>
+    <div class="shelf" id="shelf" aria-label="Stock restant par produit"></div>
+    <div class="legend"><span><i class="sw"></i>jours de stock restants</span><span><i></i>prochaine commande</span><button id="install" type="button">Installer sur mon Mac</button></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap main">
+    <div>
+      <div class="bar"><h2>Mes produits</h2><button id="add" type="button">+ Ajouter un produit</button></div>
+      <div id="samplebox"></div>
+      <div id="list"></div>
+      <p class="note" id="sync">Chargement…</p>
+      <details class="bk"><summary>Sauvegarder ou transférer mes données</summary>
+        <p>Exporte ta liste pour la garder en sécurité ou l'importer sur un autre appareil. Importer remplace la liste actuelle.</p>
+        <div class="acts"><button type="button" id="exp">Exporter (fichier + copie)</button><button type="button" id="impf">Importer un fichier</button></div>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+        <label for="paste">Ou colle ici une sauvegarde copiée</label>
+        <textarea id="paste" spellcheck="false"></textarea>
+        <div class="acts"><button type="button" id="imp">Importer le texte collé</button></div>
+      </details>
+    </div>
+    <aside class="order" aria-labelledby="otitle">
+      <h2 id="otitle">Prochaine commande</h2>
+      <div class="odate">
+        <div><label for="lastOrder">Dernière commande</label><input type="date" id="lastOrder"></div>
+        <div><label for="interval">Tous les</label><select id="interval"><option value="30">1 mois</option><option value="61">2 mois</option><option value="91">3 mois</option><option value="182">6 mois</option></select></div>
+      </div>
+      <ul class="alerts" id="alerts"></ul>
+      <p class="note" id="oinfo"></p>
+      <div class="scroll"><table><thead><tr><th>Produit</th><th class="num">Boîtes</th><th class="num">Prix</th></tr></thead><tbody id="olist"></tbody></table></div>
+      <div class="tot"><span>Total de la commande</span><b id="total">0 €</b></div>
+      <p class="note" id="monthly"></p>
+      <div class="acts"><button type="button" id="copy">Copier la liste</button><button type="button" class="pri" id="done">J'ai passé commande</button></div>
+    </aside>
+  </div>
+</section>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button type="button" id="undo">Annuler</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y?new Date(y,m-1,d):new Date()};
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const diff=(a,b)=>Math.round((b-a)/86400000);
+const fmtDate=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>=0?n:0};
+const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const UNITS=['gélules','comprimés','gouttes','doses','g','ml'];
+
+const t0=ymd(today());
+const SAMPLE={settings:{lastOrder:ymd(addDays(today(),-50)),interval:91},products:[
+ {id:'s1',name:'Magnésium bisglycinate',unit:'gélules',perBox:120,dose:2,price:24.9,stock:130,stockDate:t0},
+ {id:'s2',name:'Vitamine D3 + K2',unit:'gélules',perBox:90,dose:1,price:14.9,stock:62,stockDate:t0},
+ {id:'s3',name:'Oméga-3',unit:'gélules',perBox:120,dose:2,price:29.9,stock:30,stockDate:t0},
+ {id:'s4',name:'Zinc',unit:'comprimés',perBox:60,dose:1,price:11.5,stock:50,stockDate:t0},
+ {id:'s5',name:'Créatine',unit:'g',perBox:500,dose:5,price:27.9,stock:220,stockDate:t0}]};
+
+let S={settings:{...SAMPLE.settings},products:SAMPLE.products.map(p=>({...p}))};
+let isSample=true, ready=false, store=null, undoSnap=null;
+
+/* stock math */
+const est=p=>Math.max(0,num(p.stock)-num(p.dose)*Math.max(0,diff(parse(p.stockDate),today())));
+const daysLeft=p=>num(p.dose)>0?Math.floor(est(p)/num(p.dose)):Infinity;
+const nextOrder=()=>addDays(parse(S.settings.lastOrder),num(S.settings.interval)||91);
+function plan(){
+  const t=today(),nx=nextOrder(),D=nx>t?nx:t,lead=diff(t,D),iv=num(S.settings.interval)||91;
+  const rows=S.products.map(p=>{
+    const dose=num(p.dose),per=num(p.perBox)||1,atD=Math.max(0,est(p)-dose*lead);
+    const need=dose*iv-atD,boxes=need>0?Math.ceil(need/per):0;
+    return {p,boxes,cost:boxes*num(p.price),after:atD+boxes*per,left:daysLeft(p)};
+  });
+  return {D,lead,iv,rows,total:rows.reduce((a,r)=>a+r.cost,0)};
+}
+
+/* storage */
+const LS='complements-v1';
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&Array.isArray(j.products)){S=j;isSample=false}}catch(e){}}
+function persist(p){
+  if(isSample){isSample=false;if(store){S.products.forEach(x=>store.doc(x.id).set({kind:'product',...x}).catch(fail));store.doc('settings').set({kind:'settings',...S.settings}).catch(fail)}saveLocal();return}
+  if(store){if(p==='settings')store.doc('settings').set({kind:'settings',...S.settings}).catch(fail);else if(p)store.doc(p.id).set({kind:'product',...p}).catch(fail)}
+  saveLocal();
+}
+function remove(id){if(store&&!isSample)store.doc(id).delete().catch(fail);saveLocal()}
+function fail(){$('sync').textContent='Une sauvegarde a échoué. Tes changements restent sur cet appareil.'}
+
+/* render */
+function bottle(p,nx,scale){
+  const L=daysLeft(p),lvl=Math.min(1,(L===Infinity?scale:L)/scale),top=36,bot=160,h=(bot-top)*lvl;
+  const ly=bot-(bot-top)*Math.min(1,nx/scale);
+  return `<svg viewBox="0 0 100 170" aria-hidden="true"><defs><clipPath id="c${esc(p.id)}"><path d="M30 30h40v6c12 4 18 12 18 24v94q0 8-8 8H20q-8 0-8-8V60c0-12 6-20 18-24z"/></clipPath>
+  <linearGradient id="g${esc(p.id)}" x1="0" x2="1"><stop offset="0" stop-color="#f0a043"/><stop offset=".55" stop-color="#d9821f"/><stop offset="1" stop-color="#9c520b"/></linearGradient></defs>
+  <rect x="27" y="8" width="46" height="22" rx="4" fill="#e9efe9"/><rect x="27" y="22" width="46" height="8" fill="#c6d1ca"/>
+  <g clip-path="url(#c${esc(p.id)})"><rect x="0" y="0" width="100" height="170" fill="rgba(255,255,255,.08)"/>
+  <rect class="fill" x="0" y="${bot-h}" width="100" height="${h+12}" fill="url(#g${esc(p.id)})"/>
+  <rect x="18" y="74" width="64" height="40" rx="3" fill="#fbf7ef" opacity=".92"/>
+  <rect x="20" y="40" width="7" height="110" rx="3" fill="#fff" opacity=".18"/></g>
+  <path d="M30 30h40v6c12 4 18 12 18 24v94q0 8-8 8H20q-8 0-8-8V60c0-12 6-20 18-24z" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>
+  <text x="50" y="99" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="20" fill="#1d4a3e">${L===Infinity?'∞':L}</text>
+  <text x="50" y="110" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" fill="#5b6762">jours</text>
+  <line x1="4" x2="96" y1="${ly}" y2="${ly}" stroke="#ffe0a8" stroke-width="2" stroke-dasharray="5 4"/></svg>`;
+}
+function render(){
+  const P=plan(),t=today(),nx=diff(t,nextOrder()),scale=Math.max(P.iv*1.5,nx+20,30);
+  $('shelf').innerHTML=S.products.length?S.products.map(p=>{const L=daysLeft(p),w=L<Math.max(nx,0);
+    return `<div class="btl${w?' warn':''}">${bottle(p,Math.max(nx,0),scale)}<div class="n">${esc(p.name||'Sans nom')}</div><div class="d">${L===Infinity?'pas de dose':w?'rupture dans '+L+' j':'reste '+Math.round(est(p))+' '+esc(p.unit)}</div></div>`}).join('')
+    :'<p style="color:#bcd2c9;padding:30px 0">Ajoute ton premier produit pour remplir l’étagère.</p>';
+  const short=P.rows.filter(r=>r.left<Math.max(nx,0));
+  $('facts').innerHTML=`<div class="fact"><b>${nx>0?'dans '+nx+' j':nx===0?"aujourd'hui":'en retard'}</b><span>commande du ${fmtDate(nextOrder())}</span></div>
+   <div class="fact"><b>${eur(P.total)}</b><span>à prévoir</span></div>
+   <div class="fact"><b>${short.length}</b><span>${short.length>1?'produits vont manquer':'produit va manquer'}</span></div>`;
+  const ae=document.activeElement,aid=ae&&ae.id,sel=ae&&ae.selectionStart;
+  $('samplebox').innerHTML=isSample?'<div class="sample">Ce sont des exemples. Modifie-les ou supprime-les et ajoute tes vrais produits : dès ta première modification, ta liste est enregistrée.</div>':'';
+  $('list').innerHTML=S.products.map(p=>{const L=daysLeft(p),w=L<Math.max(nx,0),i=esc(p.id);
+    return `<div class="card${w?' warn':''}" data-id="${i}">
+    <div class="row1"><input id="name-${i}" data-k="name" value="${esc(p.name)}" placeholder="Nom du produit" aria-label="Nom du produit"><button class="del" type="button" data-del="${i}" aria-label="Supprimer ${esc(p.name)}">×</button></div>
+    <div class="grid">
+     <div><label for="unit-${i}">Unité</label><select id="unit-${i}" data-k="unit">${UNITS.map(u=>`<option${u===p.unit?' selected':''}>${u}</option>`).join('')}</select></div>
+     <div><label for="perBox-${i}">Par boîte</label><input id="perBox-${i}" data-k="perBox" inputmode="decimal" value="${esc(p.perBox)}"></div>
+     <div><label for="dose-${i}">Dose par jour</label><input id="dose-${i}" data-k="dose" inputmode="decimal" value="${esc(p.dose)}"></div>
+     <div><label for="price-${i}">Prix la boîte (€)</label><input id="price-${i}" data-k="price" inputmode="decimal" value="${esc(String(p.price).replace('.',','))}"></div>
+     <div><label for="stock-${i}">Il me reste</label><input id="stock-${i}" data-k="stock" inputmode="decimal" value="${Math.round(est(p)*10)/10}"></div>
+    </div>
+    <div class="status">${L===Infinity?'Indique une dose pour calculer.':`Tient <b>${L} jours</b>, jusqu'au ${fmtDate(addDays(t,L))}`}${w?` · <span class="bad">rupture ${nx-L} j avant la commande</span>`:''} · ${eur(num(p.dose)*30.4/(num(p.perBox)||1)*num(p.price))} par mois</div></div>`}).join('');
+  if(aid&&$(aid)){$(aid).focus();try{if(sel!=null)$(aid).setSelectionRange(sel,sel)}catch(e){}}
+  $('lastOrder').value=S.settings.lastOrder;$('interval').value=String(S.settings.interval);
+  $('alerts').innerHTML=short.map(r=>`<li>${esc(r.p.name)} : il t'en reste pour ${r.left} j, la commande est dans ${nx} j. Avance la commande ou rachète-en avant.</li>`).join('');
+  $('oinfo').textContent=`Calcul pour une commande ${P.lead>0?'le '+fmtDate(P.D):"aujourd'hui"}, qui doit tenir ${P.iv} jours, jusqu'au ${fmtDate(addDays(P.D,P.iv))}.`;
+  $('olist').innerHTML=P.rows.map(r=>`<tr><td>${esc(r.p.name||'Sans nom')}<small>${r.boxes?'+'+r.boxes*num(r.p.perBox)+' '+esc(r.p.unit)+', il en restera '+Math.round(r.after)+' au départ':'stock suffisant'}</small></td><td class="num">${r.boxes}</td><td class="num">${eur(r.cost)}</td></tr>`).join('')||'<tr><td colspan="3">Aucun produit.</td></tr>';
+  $('total').textContent=eur(P.total);
+  const m=S.products.reduce((a,p)=>a+num(p.dose)*30.4/(num(p.perBox)||1)*num(p.price),0);
+  $('monthly').textContent=`Tes compléments te coûtent environ ${eur(m)} par mois.`;
+}
+
+/* events */
+const snap=()=>JSON.parse(JSON.stringify(S));
+function toast(msg){$('tmsg').textContent=msg;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),7000)}
+$('list').addEventListener('change',e=>{
+  const el=e.target,k=el.dataset.k,card=el.closest('.card');if(!k||!card)return;
+  const p=S.products.find(x=>x.id===card.dataset.id);if(!p)return;
+  if(k==='name'||k==='unit')p[k]=el.value;
+  else if(k==='stock'){p.stock=num(el.value);p.stockDate=ymd(today())}
+  else p[k]=num(el.value);
+  persist(p);render();
+});
+$('list').addEventListener('click',e=>{
+  const id=e.target.dataset.del;if(!id)return;
+  undoSnap=snap();const p=S.products.find(x=>x.id===id);
+  S.products=S.products.filter(x=>x.id!==id);
+  if(isSample)persist(null);else remove(id);render();toast((p?.name||'Produit')+' supprimé');
+});
+$('add').onclick=()=>{
+  const p={id:uid(),name:'',unit:'gélules',perBox:60,dose:1,price:0,stock:0,stockDate:ymd(today())};
+  S.products.push(p);persist(p);render();$('name-'+p.id)?.focus();
+};
+$('lastOrder').onchange=e=>{S.settings.lastOrder=e.target.value||ymd(today());persist('settings');render()};
+$('interval').onchange=e=>{S.settings.interval=num(e.target.value)||91;persist('settings');render()};
+$('done').onclick=()=>{
+  const P=plan();undoSnap=snap();const t=ymd(today());
+  P.rows.forEach(r=>{const p=r.p;p.stock=est(p)+r.boxes*num(p.perBox);p.stockDate=t});
+  S.settings.lastOrder=t;
+  if(isSample)persist(null);else{S.products.forEach(persist);persist('settings')}
+  render();toast('Commande enregistrée, stock mis à jour');
+};
+$('undo').onclick=()=>{
+  if(!undoSnap)return;const old=S;S=undoSnap;undoSnap=null;
+  old.products.filter(p=>!S.products.some(x=>x.id===p.id)).forEach(p=>remove(p.id));
+  S.products.forEach(persist);persist('settings');render();$('toast').classList.remove('on');
+};
+$('copy').onclick=async()=>{
+  const P=plan(),lines=P.rows.filter(r=>r.boxes).map(r=>`- ${r.p.name} : ${r.boxes} boîte${r.boxes>1?'s':''} de ${r.p.perBox} ${r.p.unit} (${eur(r.cost)})`);
+  const txt=`Commande du ${fmtDate(P.D)}\n${lines.join('\n')||'Rien à racheter'}\nTotal : ${eur(P.total)}`;
+  try{await navigator.clipboard.writeText(txt);toast('Liste copiée')}catch(e){toast('Copie refusée par le navigateur')}
+};
+
+/* backup */
+function doImport(txt){
+  let j;try{j=JSON.parse(txt)}catch(e){toast('Sauvegarde illisible');return}
+  if(!j||!Array.isArray(j.products)){toast('Ce fichier n’est pas une sauvegarde de l’appli');return}
+  const prods=j.products.filter(p=>p&&typeof p==='object').map(p=>({id:String(p.id||uid()),name:String(p.name||''),unit:UNITS.includes(p.unit)?p.unit:'gélules',perBox:num(p.perBox)||1,dose:num(p.dose),price:num(p.price),stock:num(p.stock),stockDate:/^\d{4}-\d\d-\d\d$/.test(p.stockDate)?p.stockDate:ymd(today())}));
+  const st=j.settings||{};
+  undoSnap=snap();const old=S.products;
+  S={settings:{lastOrder:/^\d{4}-\d\d-\d\d$/.test(st.lastOrder)?st.lastOrder:ymd(today()),interval:num(st.interval)||91},products:prods};
+  if(!isSample)old.filter(p=>!prods.some(x=>x.id===p.id)).forEach(p=>remove(p.id));
+  isSample=false;S.products.forEach(persist);persist('settings');render();
+  $('paste').value='';toast(prods.length+' produit'+(prods.length>1?'s':'')+' importé'+(prods.length>1?'s':''));
+}
+$('exp').onclick=async()=>{
+  const txt=JSON.stringify({app:'suivi-complements',exported:ymd(today()),...S},null,1);
+  let copied=false;try{await navigator.clipboard.writeText(txt);copied=true}catch(e){}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='complements-'+ymd(today())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){}
+  toast(copied?'Sauvegarde copiée (et téléchargée si le navigateur le permet)':'Sauvegarde téléchargée');
+};
+$('impf').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(doImport);e.target.value=''};
+$('imp').onclick=()=>doImport($('paste').value);
+
+/* boot: db, else this device */
+loadLocal();render();
+const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+const timer=setTimeout(()=>{if(!ready)$('sync').textContent='Sauvegarde sur cet appareil uniquement.'},10000);
+(async()=>{
+  const [db,user]=await Promise.all([use('db'),use('user')]);
+  if(!db||!user){clearTimeout(timer);$('sync').textContent='Sauvegarde sur cet appareil uniquement.';return}
+  try{
+    const id=await user.id();store=db.collection('data/users/'+id);
+    store.onSnapshot(sn=>{
+      if(sn.metadata?.hasPendingWrites)return;
+      if(!sn.docs.length&&sn.metadata?.fromCache)return;
+      ready=true;clearTimeout(timer);
+      const docs=sn.docs.map(d=>d.data());
+      if(docs.length){
+        const st=docs.find(d=>d.kind==='settings');
+        S={settings:st?{lastOrder:st.lastOrder,interval:st.interval}:S.settings,
+           products:docs.filter(d=>d.kind==='product').map(({kind,...p})=>p).sort((a,b)=>{const ix=p=>{const i=S.products.findIndex(x=>x.id===p.id);return i<0?1e9:i};return ix(a)-ix(b)||String(a.id).localeCompare(String(b.id))})};
+        isSample=false;saveLocal();
+      }
+      $('sync').textContent='Enregistré sur ton compte Claude, retrouvé sur tous tes appareils.';
+      render();
+    },()=>{clearTimeout(timer);fail()});
+  }catch(e){clearTimeout(timer);fail()}
+})();
+(async()=>{
+  const d=await use('desktop');if(!d?.install)return;
+  try{const st=await d.install.state(),b=$('install');
+    if(st==='available'){b.style.display='inline-block';b.onclick=()=>d.install.request().catch(()=>{})}
+    else if(st==='installed'&&d.install.open){b.textContent='Ouvrir l’appli';b.style.display='inline-block';b.onclick=()=>d.install.open().catch(()=>{})}
+  }catch(e){}
+})();
+setInterval(()=>{if(!document.activeElement||!document.activeElement.closest?.('#list'))render()},3600000);
+}
+</script>
+</body>
+</html>
